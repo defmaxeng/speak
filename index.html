@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4a9eff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sprechen" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Open world German language learning game" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Sprechen — Learn German</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #1a1a2e;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #game-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    /* ===== TOOLTIP ===== */
+    #tooltip {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      background: rgba(10, 12, 28, 0.95);
+      border: 1px solid #4a9eff;
+      border-radius: 8px;
+      padding: 8px 12px;
+      min-width: 140px;
+      max-width: 240px;
+      display: none;
+      box-shadow: 0 4px 16px rgba(74, 158, 255, 0.3);
+    }
+
+    #tooltip .tt-word {
+      font-size: 16px;
+      font-weight: bold;
+      color: #4a9eff;
+      margin-bottom: 3px;
+    }
+
+    #tooltip .tt-translation {
+      font-size: 13px;
+      color: #aaddff;
+      margin-bottom: 2px;
+    }
+
+    #tooltip .tt-pronunciation {
+      font-size: 11px;
+      color: #667788;
+      font-style: italic;
+    }
+
+    /* ===== INTERACT HINT ===== */
+    #interact-hint {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: rgba(10, 12, 28, 0.85);
+      border: 1px solid #4a9eff;
+      border-radius: 20px;
+      padding: 6px 18px;
+      font-size: 13px;
+      color: #aaddff;
+      display: none;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    #interact-btn {
+      position: fixed;
+      right: 22px;
+      bottom: 26px;
+      z-index: 55;
+      display: none;
+      min-width: 110px;
+      padding: 12px 16px;
+      border: 1px solid #2f5f99;
+      box-shadow: 0 6px 20px rgba(10, 12, 28, 0.55);
+    }
+
+    /* ===== DIALOGUE PANEL ===== */
+    #dialogue-panel {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: rgba(10, 12, 28, 0.97);
+      border-top: 2px solid #4a9eff;
+      padding: 16px 20px 20px;
+      transform: translateY(100%);
+      transition: transform 0.3s ease-out;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    #dialogue-panel.visible {
+      transform: translateY(0);
+    }
+
+    #dialogue-panel .npc-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    #dialogue-npc-name {
+      font-size: 18px;
+      font-weight: bold;
+      color: #4a9eff;
+    }
+
+    #dialogue-npc-role {
+      font-size: 13px;
+      color: #667788;
+    }
+
+    #dialogue-german {
+      font-size: 20px;
+      color: #ffffff;
+      background: rgba(74, 158, 255, 0.08);
+      border-left: 3px solid #4a9eff;
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 6px;
+      font-style: italic;
+    }
+
+    #dialogue-translation {
+      font-size: 13px;
+      color: #aaaaaa;
+      margin-bottom: 10px;
+      padding-left: 17px;
+    }
+
+    #dialogue-hint {
+      font-size: 12px;
+      color: #667788;
+      margin-bottom: 12px;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 4px;
+    }
+
+    #dialogue-hint::before {
+      content: "Hint: ";
+      color: #4a9eff;
+      font-weight: bold;
+    }
+
+    .dialogue-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    #dialogue-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid #334466;
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: #ffffff;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #dialogue-input:focus {
+      border-color: #4a9eff;
+      background: rgba(74, 158, 255, 0.08);
+    }
+
+    #dialogue-input::placeholder {
+      color: #445566;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:hover {
+      opacity: 0.85;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: #4a9eff;
+      color: #0a0c1c;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #aaaaaa;
+    }
+
+    .btn-gold {
+      background: #d4a020;
+      color: #0a0c1c;
+    }
+
+    .btn-danger {
+      background: rgba(200, 60, 60, 0.8);
+      color: #ffffff;
+    }
+
+    #dialogue-result {
+      font-size: 15px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      display: none;
+      font-weight: bold;
+    }
+
+    #dialogue-result.correct {
+      background: rgba(50, 180, 80, 0.2);
+      border: 1px solid #32b450;
+      color: #5eff8a;
+    }
+
+    #dialogue-result.partial {
+      background: rgba(220, 180, 0, 0.15);
+      border: 1px solid #dcb400;
+      color: #ffd040;
+    }
+
+    #dialogue-result.wrong {
+      background: rgba(200, 60, 60, 0.15);
+      border: 1px solid #c83c3c;
+      color: #ff6060;
+    }
+
+    /* ===== BUSINESS PANEL ===== */
+    #business-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 70;
+      background: rgba(10, 12, 28, 0.98);
+      border: 2px solid #d4a020;
+      border-radius: 12px;
+      padding: 24px;
+      min-width: 300px;
+      max-width: 380px;
+      display: none;
+      box-shadow: 0 8px 32px rgba(212, 160, 32, 0.3);
+    }
+
+    #business-panel h2 {
+      font-size: 20px;
+      color: #d4a020;
+      margin-bottom: 4px;
+    }
+
+    #business-name-translation {
+      font-size: 13px;
+      color: #667788;
+      margin-bottom: 16px;
+    }
+
+    .business-stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 14px;
+    }
+
+    .business-stat .label {
+      color: #667788;
+    }
+
+    .business-stat .value {
+      color: #e0e0e0;
+      font-weight: bold;
+    }
+
+    .business-stat .value.gold {
+      color: #d4a020;
+    }
+
+    .business-stat .value.green {
+      color: #5eff8a;
+    }
+
+    #business-status-msg {
+      font-size: 13px;
+      color: #ff6060;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    .business-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* ===== PORTFOLIO PANEL ===== */
+    #portfolio-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 70;
+      background: rgba(10, 12, 28, 0.98);
+      border: 2px solid #d4a020;
+      border-radius: 12px;
+      padding: 24px;
+      min-width: 320px;
+      max-width: 440px;
+      display: none;
+      box-shadow: 0 8px 32px rgba(212, 160, 32, 0.3);
+    }
+
+    #portfolio-panel h2 {
+      font-size: 20px;
+      color: #d4a020;
+      margin-bottom: 16px;
+    }
+
+    #portfolio-list {
+      list-style: none;
+      margin-bottom: 16px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    #portfolio-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 14px;
+    }
+
+    #portfolio-list li .biz-name {
+      color: #e0e0e0;
+    }
+
+    #portfolio-list li .biz-income {
+      color: #5eff8a;
+      font-weight: bold;
+    }
+
+    #portfolio-list .empty-msg {
+      color: #445566;
+      font-style: italic;
+      padding: 12px 0;
+      text-align: center;
+      display: block;
+    }
+
+    #portfolio-total {
+      font-size: 15px;
+      color: #d4a020;
+      font-weight: bold;
+      padding-top: 10px;
+      border-top: 1px solid rgba(212, 160, 32, 0.3);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ===== VOCAB OVERLAY ===== */
+    #vocab-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 80;
+      background: rgba(10, 12, 28, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    #vocab-overlay .area-label {
+      font-size: 13px;
+      color: #667788;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    #vocab-word {
+      font-size: 52px;
+      font-weight: bold;
+      color: #4a9eff;
+      text-align: center;
+    }
+
+    #vocab-translation {
+      font-size: 22px;
+      color: #aaddff;
+      text-align: center;
+    }
+
+    #vocab-pronunciation {
+      font-size: 16px;
+      color: #667788;
+      font-style: italic;
+      text-align: center;
+    }
+
+    #vocab-progress {
+      font-size: 13px;
+      color: #445566;
+    }
+
+    #vocab-overlay .card-container {
+      background: rgba(74, 158, 255, 0.06);
+      border: 1px solid rgba(74, 158, 255, 0.25);
+      border-radius: 16px;
+      padding: 40px 60px;
+      text-align: center;
+      min-width: 320px;
+    }
+
+    /* ===== LEVEL UP OVERLAY ===== */
+    #levelup-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 90;
+      background: rgba(10, 12, 28, 0.97);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    #levelup-overlay h1 {
+      font-size: 36px;
+      color: #ffd040;
+      text-shadow: 0 0 30px rgba(255, 208, 64, 0.6);
+    }
+
+    #levelup-number {
+      font-size: 80px;
+      font-weight: bold;
+      color: #ffd040;
+      line-height: 1;
+      text-shadow: 0 0 40px rgba(255, 208, 64, 0.5);
+    }
+
+    #levelup-overlay .subtitle {
+      font-size: 15px;
+      color: #667788;
+    }
+
+    #levelup-vocab-list {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 480px;
+      justify-content: center;
+    }
+
+    #levelup-vocab-list li {
+      background: rgba(74, 158, 255, 0.12);
+      border: 1px solid rgba(74, 158, 255, 0.3);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 13px;
+      color: #4a9eff;
+    }
+
+    /* ===== BACKDROP for modals ===== */
+    #modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 65;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+    }
+
+    /* ===== Scrollbars ===== */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #334466;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Game Canvas -->
+  <div id="game-container"></div>
+
+  <!-- Modal Backdrop -->
+  <div id="modal-backdrop"></div>
+
+  <!-- Tooltip -->
+  <div id="tooltip">
+    <div class="tt-word" id="tt-word"></div>
+    <div class="tt-translation" id="tt-translation"></div>
+    <div class="tt-pronunciation" id="tt-pronunciation"></div>
+  </div>
+
+  <!-- Interact Hint -->
+  <div id="interact-hint">Press E to talk</div>
+  <button class="btn btn-primary" id="interact-btn" type="button">Interact</button>
+
+  <!-- Dialogue Panel -->
+  <div id="dialogue-panel">
+    <div class="npc-header">
+      <div>
+        <div id="dialogue-npc-name">NPC Name</div>
+        <div id="dialogue-npc-role">Role</div>
+      </div>
+    </div>
+    <div id="dialogue-german">German sentence here</div>
+    <div id="dialogue-translation">English translation here</div>
+    <div id="dialogue-hint">Hint text here</div>
+    <div class="dialogue-input-row">
+      <input type="text" id="dialogue-input" placeholder="Type your German response..." autocomplete="off"
+        autocorrect="off" autocapitalize="off" spellcheck="false" />
+      <button class="btn btn-primary" id="dialogue-submit">Send</button>
+      <button class="btn btn-secondary" id="dialogue-close">Close</button>
+    </div>
+    <div id="dialogue-result"></div>
+  </div>
+
+  <!-- Business Panel -->
+  <div id="business-panel">
+    <h2 id="business-name">Business Name</h2>
+    <div id="business-name-translation">Translation</div>
+    <div class="business-stat">
+      <span class="label">Cost</span>
+      <span class="value gold" id="business-cost">€0</span>
+    </div>
+    <div class="business-stat">
+      <span class="label">Income</span>
+      <span class="value green" id="business-income">€0/min</span>
+    </div>
+    <div class="business-stat">
+      <span class="label">Required Level</span>
+      <span class="value" id="business-level">1</span>
+    </div>
+    <div id="business-status-msg"></div>
+    <div class="business-buttons">
+      <button class="btn btn-gold" id="business-buy-btn">Buy</button>
+      <button class="btn btn-secondary" id="business-close">Close</button>
+    </div>
+  </div>
+
+  <!-- Portfolio Panel -->
+  <div id="portfolio-panel">
+    <h2>Mein Portfolio</h2>
+    <ul id="portfolio-list">
+      <li><span class="empty-msg">No businesses owned yet.</span></li>
+    </ul>
+    <div id="portfolio-total">
+      <span>Total Income</span>
+      <span id="portfolio-total-income">€0/min</span>
+    </div>
+    <div style="margin-top: 16px;">
+      <button class="btn btn-secondary" id="portfolio-close" style="width:100%;">Close</button>
+    </div>
+  </div>
+
+  <!-- Vocab Overlay -->
+  <div id="vocab-overlay">
+    <div class="area-label" id="vocab-area-name">Die Straße</div>
+    <div class="card-container">
+      <div id="vocab-word">Hallo</div>
+      <div id="vocab-translation">Hello</div>
+      <div id="vocab-pronunciation">/ˈhaloː/</div>
+    </div>
+    <div id="vocab-progress">1 / 8</div>
+    <button class="btn btn-primary" id="vocab-next-btn">Got it!</button>
+  </div>
+
+  <!-- Level Up Overlay -->
+  <div id="levelup-overlay">
+    <h1>Level Up!</h1>
+    <div id="levelup-number">2</div>
+    <div class="subtitle">New vocabulary unlocked:</div>
+    <ul id="levelup-vocab-list"></ul>
+    <button class="btn btn-primary" id="levelup-continue"
+      style="margin-top: 16px; padding: 12px 36px; font-size: 16px;">Continue</button>
+  </div>
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          console.log('SW registered:', reg.scope);
+        }).catch((err) => {
+          console.warn('SW registration failed:', err);
+        });
+      });
+    }
+  </script>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
